@@ -10,7 +10,6 @@ pinned: false
 ---
 
 Check out the configuration reference at https://huggingface.co/docs/hub/spaces-config-reference
-
 # Crack Detection
 ## **Overview**
 This project leverages **machine learning and computer vision** techniques to detect structural cracks in telecom tower infrastructure. Using a **Convolutional Neural Network (CNN)**, the model achieves **99% accuracy** in classifying images as "cracked" or "uncracked." A **Django-based web interface** has been developed to allow users to upload images and receive real-time classifications.
@@ -74,7 +73,6 @@ The app should now be running at http://127.0.0.1:8000
 3. Ensure `requirements.txt` is present so the Space installs TensorFlow, Gradio, and other dependencies. The Gradio demo launches automatically on build.
 4. Run the Space; the interface mirrors the Django classifier, and the Space URL can be embedded in a portfolio.
 5. Optional: set `CRACK_MODEL_PATH` if you want a custom path for the model inside the container.
-
 ## Model Performance
 The trained CNN model achieved:
 
