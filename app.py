@@ -1,19 +1,51 @@
 import os
-from typing import List, Tuple
+from typing import List, Tuple, Optional
 
 import gradio as gr
 import numpy as np
 from PIL import Image
 from tensorflow.keras.models import load_model  # type: ignore[import]
 from huggingface_hub import hf_hub_download
+from urllib.parse import urlparse
 
 MODEL_PATH = os.environ.get("CRACK_MODEL_PATH", "model.h5")
-HF_REPO = os.environ.get("CRACK_MODEL_REPO")  # e.g., "NotTanJune/crack-detection-model"
+HF_REPO = os.environ.get("CRACK_MODEL_REPO")  # e.g., "NotTanJune/crack-detection-model" or full URL
 HF_FILENAME = os.environ.get("CRACK_MODEL_FILENAME", "model.h5")
 HF_REV = os.environ.get("CRACK_MODEL_REV", "main")
 IMG_SIZE: Tuple[int, int] = (227, 227)
 THRESHOLD = 0.98
 _MODEL = None
+
+
+def _extract_repo_and_rev(repo_val: str) -> Tuple[str, Optional[str]]:
+    """
+    Accepts either 'namespace/repo' or a full HF URL and returns (repo_id, revision_if_any).
+    Examples:
+      - 'user/my-model' -> ('user/my-model', None)
+      - 'https://huggingface.co/user/my-model' -> ('user/my-model', None)
+      - 'https://huggingface.co/user/my-model/tree/main' -> ('user/my-model', 'main')
+      - 'https://huggingface.co/models/user/my-model' -> ('user/my-model', None)
+    """
+    repo_val = repo_val.strip()
+    if repo_val.startswith("http://") or repo_val.startswith("https://"):
+        parsed = urlparse(repo_val)
+        path = parsed.path.strip("/")
+        # Drop optional leading section like 'models/' if present
+        if path.startswith("models/"):
+            path = path[len("models/"):]
+        # Extract optional '/tree/<rev>'
+        base, sep, rest = path.partition("/tree/")
+        revision = rest if sep else None
+        repo_id = base
+    else:
+        repo_id, revision = repo_val, None
+
+    # Validate shape 'namespace/repo'
+    if repo_id.count("/") != 1:
+        raise ValueError(
+            f"Invalid CRACK_MODEL_REPO='{repo_val}'. Provide 'namespace/repo' (e.g., 'nottanjune/crack-detection-model')."
+        )
+    return repo_id, revision
 
 
 def _ensure_model_path() -> str:
@@ -27,11 +59,13 @@ def _ensure_model_path() -> str:
             "Model file not found locally and CRACK_MODEL_REPO not set. "
             "Set CRACK_MODEL_REPO to your model repo id (e.g., 'username/crack-detection-model')."
         )
+    repo_id, rev_from_url = _extract_repo_and_rev(HF_REPO)
+    resolved_rev = os.environ.get("CRACK_MODEL_REV") or rev_from_url or HF_REV or "main"
     downloaded = hf_hub_download(
-        repo_id=HF_REPO,
+        repo_id=repo_id,
         filename=HF_FILENAME,
         repo_type="model",
-        revision=HF_REV,
+        revision=resolved_rev,
     )
     return downloaded
 
