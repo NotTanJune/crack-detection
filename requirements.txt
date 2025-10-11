@@ -7,3 +7,4 @@ keras
 Pillow
 gradio
 requests
+huggingface_hub

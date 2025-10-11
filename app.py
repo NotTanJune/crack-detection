@@ -5,36 +5,42 @@ import gradio as gr
 import numpy as np
 from PIL import Image
 from tensorflow.keras.models import load_model  # type: ignore[import]
-import requests
+from huggingface_hub import hf_hub_download
 
 MODEL_PATH = os.environ.get("CRACK_MODEL_PATH", "model.h5")
-MODEL_URL = os.environ.get("CRACK_MODEL_URL")
+HF_REPO = os.environ.get("CRACK_MODEL_REPO")  # e.g., "NotTanJune/crack-detection-model"
+HF_FILENAME = os.environ.get("CRACK_MODEL_FILENAME", "model.h5")
+HF_REV = os.environ.get("CRACK_MODEL_REV", "main")
 IMG_SIZE: Tuple[int, int] = (227, 227)
 THRESHOLD = 0.98
 _MODEL = None
 
 
-def _download_model_if_needed():
+def _ensure_model_path() -> str:
+    # If a local path already exists, use it.
     if os.path.exists(MODEL_PATH):
-        return
-    if not MODEL_URL:
+        return MODEL_PATH
+
+    # Otherwise, fetch from the Hugging Face Hub model repo.
+    if not HF_REPO:
         raise FileNotFoundError(
-            f"Model file not found at '{MODEL_PATH}'. Set CRACK_MODEL_URL env var to a direct download URL or upload the model to the repo."
+            "Model file not found locally and CRACK_MODEL_REPO not set. "
+            "Set CRACK_MODEL_REPO to your model repo id (e.g., 'username/crack-detection-model')."
         )
-    os.makedirs(os.path.dirname(MODEL_PATH) or ".", exist_ok=True)
-    with requests.get(MODEL_URL, stream=True, timeout=60) as r:
-        r.raise_for_status()
-        with open(MODEL_PATH, "wb") as f:
-            for chunk in r.iter_content(chunk_size=1024 * 1024):
-                if chunk:
-                    f.write(chunk)
+    downloaded = hf_hub_download(
+        repo_id=HF_REPO,
+        filename=HF_FILENAME,
+        repo_type="model",
+        revision=HF_REV,
+    )
+    return downloaded
 
 
 def _load_model():
     global _MODEL
     if _MODEL is None:
-        _download_model_if_needed()
-        _MODEL = load_model(MODEL_PATH)
+        model_path = _ensure_model_path()
+        _MODEL = load_model(model_path)
     return _MODEL
 
 
