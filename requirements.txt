@@ -1,0 +1,9 @@
+django
+numpy
+pandas
+scikit-learn
+tensorflow
+keras
+Pillow
+gradio
+requests

@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Django runtime
+db.sqlite3
+media/
+
+# Not needed in Space
+requirements.docx
+*.ipynb_checkpoints/
+
+# OS files
+.DS_Store
