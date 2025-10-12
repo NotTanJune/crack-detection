@@ -4,14 +4,14 @@ from typing import List, Tuple, Optional
 import gradio as gr
 import numpy as np
 from PIL import Image
-from tensorflow.keras.models import load_model  # type: ignore[import]
+from tensorflow.keras.models import load_model
 from huggingface_hub import hf_hub_download
 from urllib.parse import urlparse
 
 MODEL_PATH = os.environ.get("CRACK_MODEL_PATH", "model.h5")
 HF_REPO = os.environ.get(
     "CRACK_MODEL_REPO"
-)  # e.g., "NotTanJune/crack-detection-model" or full URL
+)
 HF_FILENAME = os.environ.get("CRACK_MODEL_FILENAME", "model.h5")
 HF_REV = os.environ.get("CRACK_MODEL_REV", "main")
 IMG_SIZE: Tuple[int, int] = (227, 227)
@@ -32,17 +32,14 @@ def _extract_repo_and_rev(repo_val: str) -> Tuple[str, Optional[str]]:
     if repo_val.startswith("http://") or repo_val.startswith("https://"):
         parsed = urlparse(repo_val)
         path = parsed.path.strip("/")
-        # Drop optional leading section like 'models/' if present
         if path.startswith("models/"):
             path = path[len("models/") :]
-        # Extract optional '/tree/<rev>'
         base, sep, rest = path.partition("/tree/")
         revision = rest if sep else None
         repo_id = base
     else:
         repo_id, revision = repo_val, None
 
-    # Validate shape 'namespace/repo'
     if repo_id.count("/") != 1:
         raise ValueError(
             f"Invalid CRACK_MODEL_REPO='{repo_val}'. Provide 'namespace/repo' (e.g., 'nottanjune/crack-detection-model')."
@@ -51,11 +48,9 @@ def _extract_repo_and_rev(repo_val: str) -> Tuple[str, Optional[str]]:
 
 
 def _ensure_model_path() -> str:
-    # If a local path already exists, use it.
     if os.path.exists(MODEL_PATH):
         return MODEL_PATH
 
-    # Otherwise, fetch from the Hugging Face Hub model repo.
     if not HF_REPO:
         raise FileNotFoundError(
             "Model file not found locally and CRACK_MODEL_REPO not set. "
@@ -155,7 +150,6 @@ with gr.Blocks(css=CUSTOM_CSS) as demo:
         "The model flags an image as cracked when the confidence exceeds 98%."
     )
 
-    # Input row with a wider file picker and a compact predict button
     with gr.Row():
         file_input = gr.File(
             label="Upload images",
@@ -165,12 +159,9 @@ with gr.Blocks(css=CUSTOM_CSS) as demo:
             scale=4,
         )
         submit_btn = gr.Button("Predict", scale=1)
-
-    # Keep gallery compact and prevent inner scrolling on single images
-    # by constraining height and fitting images within their tiles.
+        
     gallery_output = gr.Gallery(label="Predictions", columns=4, height=360)
 
-    # Put summary counts side by side to reduce vertical space
     with gr.Row():
         cracked_output = gr.Textbox(label="Cracked", interactive=False)
         uncracked_output = gr.Textbox(label="Uncracked", interactive=False)
