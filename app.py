@@ -9,7 +9,9 @@ from huggingface_hub import hf_hub_download
 from urllib.parse import urlparse
 
 MODEL_PATH = os.environ.get("CRACK_MODEL_PATH", "model.h5")
-HF_REPO = os.environ.get("CRACK_MODEL_REPO")  # e.g., "NotTanJune/crack-detection-model" or full URL
+HF_REPO = os.environ.get(
+    "CRACK_MODEL_REPO"
+)  # e.g., "NotTanJune/crack-detection-model" or full URL
 HF_FILENAME = os.environ.get("CRACK_MODEL_FILENAME", "model.h5")
 HF_REV = os.environ.get("CRACK_MODEL_REV", "main")
 IMG_SIZE: Tuple[int, int] = (227, 227)
@@ -32,7 +34,7 @@ def _extract_repo_and_rev(repo_val: str) -> Tuple[str, Optional[str]]:
         path = parsed.path.strip("/")
         # Drop optional leading section like 'models/' if present
         if path.startswith("models/"):
-            path = path[len("models/"):]
+            path = path[len("models/") :]
         # Extract optional '/tree/<rev>'
         base, sep, rest = path.partition("/tree/")
         revision = rest if sep else None
@@ -91,7 +93,9 @@ def _predict_confidence(image: Image.Image) -> float:
     return float(prediction.squeeze())
 
 
-def classify(files: List[gr.File]) -> Tuple[List[Tuple[np.ndarray, str]], str, str, List[dict]]:
+def classify(
+    files: List[gr.File],
+) -> Tuple[List[Tuple[np.ndarray, str]], str, str, List[dict]]:
     if not files:
         return [], "0 cracked samples", "0 uncracked samples", []
 
@@ -106,7 +110,9 @@ def classify(files: List[gr.File]) -> Tuple[List[Tuple[np.ndarray, str]], str, s
             orig_name = os.path.basename(path)
         else:
             path = getattr(file, "name", None) or getattr(file, "path", None)
-            orig_name = getattr(file, "orig_name", None) or (os.path.basename(path) if path else "image")
+            orig_name = getattr(file, "orig_name", None) or (
+                os.path.basename(path) if path else "image"
+            )
 
         if not path:
             continue
@@ -134,22 +140,41 @@ def classify(files: List[gr.File]) -> Tuple[List[Tuple[np.ndarray, str]], str, s
     return gallery, cracked_text, uncracked_text, table_rows
 
 
-with gr.Blocks() as demo:
+CUSTOM_CSS = """
+/* Make the whole app narrower and centered */
+.gradio-container { max-width: 960px !important; margin: 0 auto !important; }
+
+/* Slightly tighten vertical spacing between blocks */
+.gr-block { padding-top: 6px !important; padding-bottom: 6px !important; }
+"""
+
+with gr.Blocks(css=CUSTOM_CSS) as demo:
     gr.Markdown("## Crack Detection Demo")
     gr.Markdown(
         "Upload surface images to classify them as cracked or uncracked. "
         "The model flags an image as cracked when the confidence exceeds 98%."
     )
 
+    # Input row with a wider file picker and a compact predict button
     with gr.Row():
         file_input = gr.File(
-            label="Upload images", file_count="multiple", file_types=["image"], type="filepath"
+            label="Upload images",
+            file_count="multiple",
+            file_types=["image"],
+            type="filepath",
+            scale=4,
         )
-        submit_btn = gr.Button("Predict")
+        submit_btn = gr.Button("Predict", scale=1)
 
-    gallery_output = gr.Gallery(label="Predictions", columns=4, height="auto")
-    cracked_output = gr.Textbox(label="Cracked", interactive=False)
-    uncracked_output = gr.Textbox(label="Uncracked", interactive=False)
+    # Keep gallery compact and prevent inner scrolling on single images
+    # by constraining height and fitting images within their tiles.
+    gallery_output = gr.Gallery(label="Predictions", columns=4, height=360)
+
+    # Put summary counts side by side to reduce vertical space
+    with gr.Row():
+        cracked_output = gr.Textbox(label="Cracked", interactive=False)
+        uncracked_output = gr.Textbox(label="Uncracked", interactive=False)
+
     table_output = gr.Dataframe(headers=["image", "label", "confidence"], wrap=True)
 
     submit_btn.click(
