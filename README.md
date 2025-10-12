@@ -1,13 +1,16 @@
 # Crack Detection
+
+## Check out the demo: https://huggingface.co/spaces/nottanjune/crack-detection-gradio
+
 ## **Overview**
 This project leverages **machine learning and computer vision** techniques to detect structural cracks in telecom tower infrastructure. Using a **Convolutional Neural Network (CNN)**, the model achieves **99% accuracy** in classifying images as "cracked" or "uncracked." A **Django-based web interface** has been developed to allow users to upload images and receive real-time classifications.
 
 ## **Features**
-- ✅ **Deep Learning-Based Crack Detection** – Trained on a diverse dataset with CNNs  
-- ✅ **High Accuracy (99%)** – Effective in identifying cracks under various conditions  
-- ✅ **Django Web Interface** – Users can upload images for real-time classification  
-- ✅ **Data Preprocessing & Augmentation** – Improved model performance through transformations  
-- ✅ **Scalable Deployment** – Can be integrated into cloud-based monitoring systems  
+- **Deep Learning-Based Crack Detection** – Trained on a diverse dataset with CNNs  
+- **High Accuracy (99%)** – Effective in identifying cracks under various conditions  
+- **Django Web Interface** – Users can upload images for real-time classification  
+- **Data Preprocessing & Augmentation** – Improved model performance through transformations  
+- **Scalable Deployment** – Can be integrated into cloud-based monitoring systems  
 
 ## **Tech Stack**
 - **Machine Learning:** TensorFlow/Keras, OpenCV, NumPy  
@@ -72,18 +75,6 @@ Data augmentation techniques such as **rotation**, **flipping**, **zooming**, an
 - **Issue**: Shadows, reflections, and environmental noise affected model predictions.
 - **Solution**: Used image preprocessing techniques like Gaussian blurring and adaptive thresholding.
 
-
-## Future Scope
-- 🚀 **Enhancing Model Robustness** – Incorporate more diverse datasets for better generalization.
-- 🌐 **Real-Time Monitoring** – Deploy the model on edge devices for real-time infrastructure monitoring.
-- 📊 **Multi-Class Classification** – Extend the system to detect corrosion, misalignments, and other defects.
-- ☁ **Cloud Integration** – Deploy the system on AWS/GCP for large-scale automated inspections.
-
 ## License
 This project is licensed under the **MIT License** - feel free to use, modify and distribute it
-
-## Contact
-For any queries, reach out via:
-- 🐦 **Twitter**: @[nottanjune](https://x.com/nottanjune)
-- 🔗 **LinkedIn**: [Tanmay Nargas](https://www.linkedin.com/in/tanmay-nargas-63b723147/)
 
