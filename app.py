@@ -1,40 +1,77 @@
 import os
-from typing import List, Tuple
+from typing import List, Tuple, Optional
 
 import gradio as gr
 import numpy as np
 from PIL import Image
-from tensorflow.keras.models import load_model  # type: ignore[import]
-import requests
+from tensorflow.keras.models import load_model
+from huggingface_hub import hf_hub_download
+from urllib.parse import urlparse
 
 MODEL_PATH = os.environ.get("CRACK_MODEL_PATH", "model.h5")
-MODEL_URL = os.environ.get("CRACK_MODEL_URL")
+HF_REPO = os.environ.get(
+    "CRACK_MODEL_REPO"
+)
+HF_FILENAME = os.environ.get("CRACK_MODEL_FILENAME", "model.h5")
+HF_REV = os.environ.get("CRACK_MODEL_REV", "main")
 IMG_SIZE: Tuple[int, int] = (227, 227)
 THRESHOLD = 0.98
 _MODEL = None
 
 
-def _download_model_if_needed():
-    if os.path.exists(MODEL_PATH):
-        return
-    if not MODEL_URL:
-        raise FileNotFoundError(
-            f"Model file not found at '{MODEL_PATH}'. Set CRACK_MODEL_URL env var to a direct download URL or upload the model to the repo."
+def _extract_repo_and_rev(repo_val: str) -> Tuple[str, Optional[str]]:
+    """
+    Accepts either 'namespace/repo' or a full HF URL and returns (repo_id, revision_if_any).
+    Examples:
+      - 'user/my-model' -> ('user/my-model', None)
+      - 'https://huggingface.co/user/my-model' -> ('user/my-model', None)
+      - 'https://huggingface.co/user/my-model/tree/main' -> ('user/my-model', 'main')
+      - 'https://huggingface.co/models/user/my-model' -> ('user/my-model', None)
+    """
+    repo_val = repo_val.strip()
+    if repo_val.startswith("http://") or repo_val.startswith("https://"):
+        parsed = urlparse(repo_val)
+        path = parsed.path.strip("/")
+        if path.startswith("models/"):
+            path = path[len("models/") :]
+        base, sep, rest = path.partition("/tree/")
+        revision = rest if sep else None
+        repo_id = base
+    else:
+        repo_id, revision = repo_val, None
+
+    if repo_id.count("/") != 1:
+        raise ValueError(
+            f"Invalid CRACK_MODEL_REPO='{repo_val}'. Provide 'namespace/repo' (e.g., 'nottanjune/crack-detection-model')."
         )
-    os.makedirs(os.path.dirname(MODEL_PATH) or ".", exist_ok=True)
-    with requests.get(MODEL_URL, stream=True, timeout=60) as r:
-        r.raise_for_status()
-        with open(MODEL_PATH, "wb") as f:
-            for chunk in r.iter_content(chunk_size=1024 * 1024):
-                if chunk:
-                    f.write(chunk)
+    return repo_id, revision
+
+
+def _ensure_model_path() -> str:
+    if os.path.exists(MODEL_PATH):
+        return MODEL_PATH
+
+    if not HF_REPO:
+        raise FileNotFoundError(
+            "Model file not found locally and CRACK_MODEL_REPO not set. "
+            "Set CRACK_MODEL_REPO to your model repo id (e.g., 'username/crack-detection-model')."
+        )
+    repo_id, rev_from_url = _extract_repo_and_rev(HF_REPO)
+    resolved_rev = os.environ.get("CRACK_MODEL_REV") or rev_from_url or HF_REV or "main"
+    downloaded = hf_hub_download(
+        repo_id=repo_id,
+        filename=HF_FILENAME,
+        repo_type="model",
+        revision=resolved_rev,
+    )
+    return downloaded
 
 
 def _load_model():
     global _MODEL
     if _MODEL is None:
-        _download_model_if_needed()
-        _MODEL = load_model(MODEL_PATH)
+        model_path = _ensure_model_path()
+        _MODEL = load_model(model_path)
     return _MODEL
 
 
@@ -51,7 +88,9 @@ def _predict_confidence(image: Image.Image) -> float:
     return float(prediction.squeeze())
 
 
-def classify(files: List[gr.File]) -> Tuple[List[Tuple[np.ndarray, str]], str, str, List[dict]]:
+def classify(
+    files: List[gr.File],
+) -> Tuple[List[Tuple[np.ndarray, str]], str, str, List[dict]]:
     if not files:
         return [], "0 cracked samples", "0 uncracked samples", []
 
@@ -66,7 +105,9 @@ def classify(files: List[gr.File]) -> Tuple[List[Tuple[np.ndarray, str]], str, s
             orig_name = os.path.basename(path)
         else:
             path = getattr(file, "name", None) or getattr(file, "path", None)
-            orig_name = getattr(file, "orig_name", None) or (os.path.basename(path) if path else "image")
+            orig_name = getattr(file, "orig_name", None) or (
+                os.path.basename(path) if path else "image"
+            )
 
         if not path:
             continue
@@ -94,7 +135,15 @@ def classify(files: List[gr.File]) -> Tuple[List[Tuple[np.ndarray, str]], str, s
     return gallery, cracked_text, uncracked_text, table_rows
 
 
-with gr.Blocks() as demo:
+CUSTOM_CSS = """
+/* Make the whole app narrower and centered */
+.gradio-container { max-width: 960px !important; margin: 0 auto !important; }
+
+/* Slightly tighten vertical spacing between blocks */
+.gr-block { padding-top: 6px !important; padding-bottom: 6px !important; }
+"""
+
+with gr.Blocks(css=CUSTOM_CSS) as demo:
     gr.Markdown("## Crack Detection Demo")
     gr.Markdown(
         "Upload surface images to classify them as cracked or uncracked. "
@@ -103,13 +152,20 @@ with gr.Blocks() as demo:
 
     with gr.Row():
         file_input = gr.File(
-            label="Upload images", file_count="multiple", file_types=["image"], type="filepath"
+            label="Upload images",
+            file_count="multiple",
+            file_types=["image"],
+            type="filepath",
+            scale=4,
         )
-        submit_btn = gr.Button("Predict")
+        submit_btn = gr.Button("Predict", scale=1)
+        
+    gallery_output = gr.Gallery(label="Predictions", columns=4, height=360)
 
-    gallery_output = gr.Gallery(label="Predictions", columns=4, height="auto")
-    cracked_output = gr.Textbox(label="Cracked", interactive=False)
-    uncracked_output = gr.Textbox(label="Uncracked", interactive=False)
+    with gr.Row():
+        cracked_output = gr.Textbox(label="Cracked", interactive=False)
+        uncracked_output = gr.Textbox(label="Uncracked", interactive=False)
+
     table_output = gr.Dataframe(headers=["image", "label", "confidence"], wrap=True)
 
     submit_btn.click(

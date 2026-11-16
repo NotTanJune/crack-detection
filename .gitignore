@@ -6,7 +6,7 @@ venv/
 
 # Django runtime
 db.sqlite3
-media/
+media/*
 
 # Not needed in Space
 requirements.docx
