@@ -12,6 +12,10 @@ pinned: false
 Check out the configuration reference at https://huggingface.co/docs/hub/spaces-config-reference
 # Crack Detection
 
+https://github.com/user-attachments/assets/46ec7ef9-85de-4b41-992b-1aa9d56ca3b8
+
+A two-minute walkthrough of the model, animated with [3b1b/manim](https://github.com/3b1b/manim). Source: [docs/video/crack_explainer.py](docs/video/crack_explainer.py). Full-resolution file: [docs/media/crack-detection-explainer.mp4](docs/media/crack-detection-explainer.mp4).
+
 ## Check out the demo: https://huggingface.co/spaces/nottanjune/crack-detection-gradio
 
 ## **Overview**
