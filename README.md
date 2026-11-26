@@ -1,14 +1,3 @@
----
-title: Crack Detection Gradio
-emoji: 🐨
-colorFrom: yellow
-colorTo: pink
-sdk: gradio
-sdk_version: 5.49.1
-app_file: app.py
-pinned: false
----
-
 # Crack Detection
 
 A convolutional neural network that looks at a photo of a concrete surface and decides whether it shows a crack. The project began as a tool for inspecting telecom tower structures.
@@ -93,7 +82,22 @@ To skip training, load an existing `model.h5` and run the prediction cells at th
 ## Deploy on Hugging Face Spaces
 
 1. Create a Space with the Gradio SDK.
-2. Push this repository to it. The YAML block at the top of this README configures the Space, and `requirements.txt` installs TensorFlow, Gradio and the other dependencies.
+2. Push this repository to it. Hugging Face reads the Space's settings from a YAML block at the top of its `README.md`, which this GitHub README leaves out. Add it before pushing to the Space:
+
+   ```yaml
+   ---
+   title: Crack Detection Gradio
+   emoji: 🐨
+   colorFrom: yellow
+   colorTo: pink
+   sdk: gradio
+   sdk_version: 5.49.1
+   app_file: app.py
+   pinned: false
+   ---
+   ```
+
+   `requirements.txt` installs TensorFlow, Gradio and the other dependencies.
 3. Provide the model in one of two ways:
    - Upload `model.h5` to the Space.
    - Upload it to a Hugging Face model repository and set the variable `CRACK_MODEL_REPO` in the Space settings to `namespace/repo`.
